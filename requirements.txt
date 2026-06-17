@@ -1,0 +1,17 @@
+# Core runtime dependencies for OFM_ACAF_VCE
+numpy
+torch
+torchaudio
+timm
+tqdm
+Pillow
+opencv-python-headless
+matplotlib
+scikit-learn
+transformers
+
+# Local source dependencies are expected to be available as sibling repos
+# and are added to PYTHONPATH by project_common.sh:
+# - /public/home/cit_bohandeng/deeplearning/ImageBind-main
+# - /public/home/cit_bohandeng/deeplearning/FG-CLIP-main
+# - /public/home/cit_bohandeng/deeplearning/vit_code

@@ -1,0 +1,7 @@
+class_name,reason,num_image_groups,num_audio_groups
+003.Sooty_Albatross,audio:no_keys,3,0
+005.Crested_Auklet,audio:need_at_least_5_keys,5,3
+008.Rhinoceros_Auklet,audio:need_at_least_5_keys,6,1
+084.Red_legged_Kittiwake,audio:need_at_least_5_keys,8,4
+106.Horned_Puffin,audio:need_at_least_5_keys,6,1
+187.American_Three_toed_Woodpecker,audio:need_at_least_5_keys,6,4

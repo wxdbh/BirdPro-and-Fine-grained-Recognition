@@ -1,0 +1,42 @@
+\documentclass[border=8pt]{standalone}
+
+\usepackage{fontspec}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage[table]{xcolor}
+\usepackage{caption}
+
+\setmainfont{Times New Roman}
+\captionsetup{font=small, labelfont=bf}
+
+\definecolor{bestcell}{HTML}{D8EAD3}
+\definecolor{goodcell}{HTML}{EAF4E5}
+\definecolor{basecell}{HTML}{FFF2CC}
+\definecolor{emptycell}{HTML}{F2F2F2}
+
+\newcommand{\NA}{\cellcolor{emptycell}{--}}
+\newcommand{\Base}[1]{\cellcolor{basecell}{#1}}
+\newcommand{\Good}[1]{\cellcolor{goodcell}{#1}}
+\newcommand{\Best}[1]{\cellcolor{bestcell}{\textbf{#1}}}
+
+\begin{document}
+
+\begin{table}
+\centering
+\caption{Two-dimensional sensitivity table for audio classification loss and audio prototype loss. Each cell reports the best fused $A+V$ accuracy. Columns denote the audio loss weight $\lambda_a$, and rows denote the prototype loss weight $\lambda_p$.}
+\renewcommand{\arraystretch}{1.18}
+\setlength{\tabcolsep}{7pt}
+\begin{tabular}{>{\bfseries}c|ccccc}
+\toprule
+\multicolumn{1}{c|}{$\lambda_p \backslash \lambda_a$}
+& 0.3 & 0.6 & 0.9 & 1.2 & 1.5 \\
+\midrule
+0.00 & \Good{85.32} & \Good{85.53} & \Good{85.53} & \Base{84.89} & \Base{84.68} \\
+0.05 & \Good{85.32} & \Good{85.75} & \Good{85.75} & \Base{84.68} & \Base{84.68} \\
+0.15 & \Best{85.96} & \Best{85.96} & \Best{85.96} & \Base{84.68} & \Base{84.68} \\
+0.30 & \Good{85.75} & \Best{85.96} & \Best{85.96} & \Base{84.68} & \Base{84.68} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

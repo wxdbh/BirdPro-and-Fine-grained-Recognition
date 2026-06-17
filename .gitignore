@@ -1,0 +1,29 @@
+# Python / cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Runtime outputs
+output/
+logs/
+*.log
+job_STDIN_*
+.portal_*/
+
+# Large model/data artifacts
+weights/
+model_weights/
+model_weights_for_upload/
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.safetensors
+*.npz
+*.pkl
+*.tar
+*.tar.gz
+
+# Local editor/system files
+.DS_Store
+.vscode/

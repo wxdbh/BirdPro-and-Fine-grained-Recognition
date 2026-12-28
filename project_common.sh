@@ -3,16 +3,14 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SRC_ROOT="${PROJECT_ROOT}/src"
-MANIFEST_ROOT="${PROJECT_ROOT}/manifests"
+MANIFEST_ROOT="${BIRDPRO_MANIFEST_ROOT:-${PROJECT_ROOT}/manifests}"
 OUTPUT_ROOT="${PROJECT_ROOT}/output"
 LOG_ROOT="${PROJECT_ROOT}/logs"
 WEIGHTS_ROOT="${PROJECT_ROOT}/weights"
 WEIGHTS_V_ROOT="${WEIGHTS_ROOT}/V"
 WEIGHTS_A_ROOT="${WEIGHTS_ROOT}/A"
 
-# Reuse the original repos directly instead of maintaining a shadow copy under
-# this project. The new project only owns scripts, manifests, outputs, and
-# exported checkpoints.
+# Historical defaults. See docs/reproduction.md for the local layout.
 IMAGEBIND_ROOT="/public/home/cit_bohandeng/deeplearning/ImageBind-main"
 FGCLIP_ROOT="/public/home/cit_bohandeng/deeplearning/FG-CLIP-main"
 VIT_ROOT="/public/home/cit_bohandeng/deeplearning/vit_code"
@@ -24,6 +22,21 @@ IMAGE_ROOT="/public/share/cit_ztyu/cit_bohandeng/videos"
 AUDIO_ROOT="/public/share/cit_ztyu/cit_bohandeng/audio"
 FLOW_GUIDE_ROOT="/public/share/cit_ztyu/cit_bohandeng/stream/flow_npy"
 FLOW_META_ROOT="/public/share/cit_ztyu/cit_bohandeng/stream/flow_meta"
+
+# Opt in before deriving weight and manifest filenames. Leave existing
+# experiments untouched when no BIRDPRO_* roots are set.
+if [ -n "${BIRDPRO_CODE_ROOT:-}" ]; then
+  IMAGEBIND_ROOT="${BIRDPRO_CODE_ROOT}/ImageBind-main"
+  FGCLIP_ROOT="${BIRDPRO_CODE_ROOT}/FG-CLIP-main"
+  VIT_ROOT="${BIRDPRO_CODE_ROOT}/vit_code"
+  export PYTHONPATH="${VIT_ROOT}${PYTHONPATH:+:${PYTHONPATH}}"
+fi
+if [ -n "${BIRDPRO_DATA_ROOT:-}" ]; then
+  IMAGE_ROOT="${BIRDPRO_DATA_ROOT}/videos"
+  AUDIO_ROOT="${BIRDPRO_DATA_ROOT}/audio"
+  FLOW_GUIDE_ROOT="${BIRDPRO_DATA_ROOT}/stream/flow_npy"
+  FLOW_META_ROOT="${BIRDPRO_DATA_ROOT}/stream/flow_meta"
+fi
 
 LEGACY_MANIFEST="${MANIFEST_ROOT}/av_train_val_manifest_legacy.csv"
 AUDIO_3_2_MANIFEST="${MANIFEST_ROOT}/av_train_val_manifest_audio_3_2.csv"

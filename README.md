@@ -1,138 +1,75 @@
-# OFM_ACAF_VCE-main
+# BirdPro / ACF-Net
 
-Project scaffold for:
+[**Asymmetric Cross-Modal Fine-Grained Visual Categorization: ACF-Net and the BirdPro Benchmark**](https://arxiv.org/abs/2608.25520)
 
-- `OFM`: optical-flow guidance / flow spatial mask
-- `ACAF`: audio-centric adaptive fusion via `OGM + PRM`
-- `VCE`: visual concept embedding for the fusion encoder
+Bohan Deng, Shuo Ye, Zitong Yu · **PRCV 2026 accepted** · [Method diagram (Fig. 2)](https://arxiv.org/html/2608.25520v1#S3.F2)
 
-This project is organized for a staged training workflow:
+BirdPro pairs video and audio **by bird species**. A video of one bird can be paired
+with a recording of another bird of the same species, made at a different time.
+The task is to identify the species without assuming that a call lines up with a
+visible movement. ACF-Net uses optical flow to emphasize motion in the video,
+then weights the two classifiers' predictions according to their uncertainty.
 
-1. generate an audio-aware manifest
-2. pretrain the visual branch with `OFM + visual VCE`
-3. pretrain the audio branch with `audio-VCE + clean-audio teacher distillation`
-4. finetune the fusion model with `OFM + ACAF + VCE`
+## What can I run?
 
-## Weight Policy
+**A fresh clone supports manifest inspection and path relocation with Python 3.**
+Training ACF-Net and reproducing the paper's evaluation require additional files.
 
-- Single-branch visual pretraining starts from the original ViT weights:
-  - `/public/home/cit_bohandeng/deeplearning/vit_code/ViT-B_16.npz`
-- Single-branch audio pretraining starts from the original ImageBind weights:
-  - `/public/home/cit_bohandeng/deeplearning/ImageBind-main/.checkpoints/imagebind_huge.pth`
-- Audio teacher distillation still uses the clean single-audio checkpoint as the
-  teacher target source:
-  - `/public/home/cit_bohandeng/deeplearning/ImageBind-main/output_imagebind_audio_single/ImageBind_Audio_Single_checkpoint.pth`
-- Main finetuning initializes from the stage-1 / stage-2 checkpoints exported
-  into `weights/V` and `weights/A`
+| Component | What is available | What is missing |
+| --- | --- | --- |
+| Code | [Training and validation code](src/), [stage scripts](scripts/) and [Python dependencies](requirements.txt) | Matching external source trees, including the ViT implementation, and a pinned environment |
+| BirdPro data | The paper describes 11,965 videos and 1,919 recordings across 194 species | Media, precomputed optical flow and alignment metadata for training or validation |
+| Manifests | [Five CSVs](manifests/) covering the default and legacy splits, excluded classes, a mismatch split and its mapping | The media paths are machine-specific. [Relocate a copy](docs/reproduction.md#relocate-a-manifest) before use. |
+| Backbone weights | [Upstream ViT and ImageBind sources](MODEL_WEIGHTS.md#backbone-weights) | No bundled weights or verified identifiers for the exact files used in the paper |
+| Audio teacher | [Distillation code](src/train_imagebind_fgclip_fusion_distill.py) | The clean-audio teacher required by stage 2 |
+| Trained checkpoints | [Expected filenames and stage dependencies](MODEL_WEIGHTS.md#stage-checkpoints) | Visual and audio initializers for fusion, and the final paper checkpoint for evaluation |
 
-## Layout
+## Inspect the split without a GPU
 
-- `src/`: copied training entrypoints and manifest tools
-- `manifests/`: local manifest copies generated for this project
-- `scripts/`: runnable stage scripts
-- `weights/`: exported pretraining checkpoints
-- `weights/V/`: visual pretraining checkpoints
-- `weights/A/`: audio pretraining checkpoints
-- `output/`: checkpoints and logs for this project
-
-The scripts call the original repos in `/public/home/cit_bohandeng/deeplearning`
-directly. This project does not depend on `third_party/` symlinks.
-
-## Default Manifest
-
-The project currently ships with:
-
-- `manifests/av_train_val_manifest_legacy.csv`
-- `manifests/av_train_val_manifest_audio_3_2.csv`
-
-The `audio_3_2` split is the default for all stage scripts.
-
-## Recommended Order
+From the repository root, run this standard-library command. It reads the CSV
+without opening any video, audio or model file.
 
 ```bash
-bash scripts/00_generate_manifest_audio_3_2.sh
-bash scripts/01_pretrain_visual_ofm_vce.sh
-bash scripts/02_pretrain_audio_teacher_distill.sh
-bash scripts/10_finetune_main_ofm_acaf_vce.sh
+python3 scripts/91_manifest_stats.py --manifest manifests/av_train_val_manifest_audio_3_2.csv
 ```
 
-Use environment variables to override memory-sensitive defaults such as batch size and frame count.
+| CSV split | Video rows | Audio rows | Video groups | Audio groups | Effective pairs |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `train` | 10,054 | 1,531 | 1,061 | 1,531 | 6,022 |
+| `val` | 1,911 | 388 | 235 | 388 | 470 |
 
-## Stage-1 Controls
+The loader groups video segments and pairs each audio group with up to four
+same-class video groups during training. Validation uses all same-class group
+combinations. The counts agree with [Table 1](https://arxiv.org/html/2608.25520v1#S4.T1).
+The CSV calls the second split `val`, and the statistics script prints `Test(val)`
+as an alias. Matching totals alone cannot establish which files or checkpoint
+produced the paper's results.
 
-Two explicit stage-1 comparison scripts are available so checkpoints and logs do
-not mix with older runs:
+## From the paper to the code
 
-- `bash scripts/01a_pretrain_visual_vce_noflow.sh`
-  - visual VCE pretraining without optical-flow guidance
-- `bash scripts/01b_pretrain_visual_ofm_vce_frame.sh`
-  - visual VCE pretraining with OFM enabled in true `frame` mask mode
+| Paper or script term | Where to look |
+| --- | --- |
+| **OFGM** · Optical Flow-Guided Motion | Scripts use the older label `OFM`. Follow `--use_flow_spatial_mask` to [`_build_flow_masks` and `_mask_frames_with_flow_guides`](src/train_imagebind_fgclip_fusion_baseline.py). Mask modes vary between scripts. |
+| **ACAF** · Asymmetric Cross-Modal Adaptive Fusion | [Script 13](scripts/13_finetune_ours_main.sh) uses `uncertainty_weighted` with entropy. [`compute_dynamic_fusion_logits`](src/train_imagebind_fgclip_fusion_baseline.py) weights the visual and audio logits. |
+| **VCE** · Visual Concept Embedding | This is an implementation name for the concept-query head. [`VisualConceptHead`](src/train_imagebind_fgclip_fusion_vce.py) uses learnable queries over tokens. Some runs also enable audio queries with `--use_audio_vce`. |
 
-## Stage-3 Finetune Variants
+The paper names OFGM and ACAF as the two main modules. In the scripts,
+`--use_ogm_v2` controls gradient modulation and `--audio_proto_loss_weight`
+controls a training loss. Check the fusion strategy separately.
 
-Three stage-3 scripts are provided for downstream comparison:
+**Before training**, read the [setup, entry points and evaluation guide](docs/reproduction.md).
+For example, [Section 4.2](https://arxiv.org/html/2608.25520v1#S4.SS2) specifies six
+sampled frames per video. The `10` and `13` wrappers default to four and use
+different checkpoint selection rules. Neither script is a verified paper recipe.
 
-- `bash scripts/11_finetune_scoremean_baseline.sh`
-  - score-level average baseline
-- `bash scripts/12_finetune_concatfc_baseline.sh`
-  - concat + FC baseline
-- `bash scripts/13_finetune_ours_main.sh`
-  - main OFM + ACAF + VCE experiment
+## Citation
 
-They default to the `frame` stage-1 visual checkpoint. To switch to the
-`noflow` visual checkpoint, run with:
-
-```bash
-VISUAL_STAGE1_VARIANT=noflow bash scripts/11_finetune_scoremean_baseline.sh
-VISUAL_STAGE1_VARIANT=noflow bash scripts/12_finetune_concatfc_baseline.sh
-VISUAL_STAGE1_VARIANT=noflow bash scripts/13_finetune_ours_main.sh
+```bibtex
+@article{deng2026acfnet,
+  title   = {Asymmetric Cross-Modal Fine-Grained Visual Categorization: {ACF-Net} and the {BirdPro} Benchmark},
+  author  = {Deng, Bohan and Ye, Shuo and Yu, Zitong},
+  journal = {arXiv preprint arXiv:2608.25520},
+  year    = {2026},
+  url     = {https://arxiv.org/abs/2608.25520}
+}
 ```
-
-## Table-2 Single-Modality Wrappers
-
-The remaining single-modality wrappers are:
-
-- `bash scripts/20_fgclip_video_only.sh`
-  - FG-CLIP video-only baseline
-- `bash scripts/21_imagebind_audio_only.sh`
-  - ImageBind audio-only baseline on the local `audio_3_2` manifest
-- `bash scripts/22_ours_video_only.sh`
-  - Ours video-only wrapper; defaults to `frame` stage-1 OFM, supports
-    `OURS_VIDEO_VARIANT=frame|noflow|video`
-- `bash scripts/23_ours_audio_only.sh`
-  - Ours audio-only wrapper using the stage-2 audio teacher distillation script
-
-Rows that are marked as `-` in the comparison table are not wrapped here.
-
-## Table-2 Audio+Video Baselines
-
-Wrappers for pure A+V baselines on the local `audio_3_2` manifest:
-
-- `bash scripts/14_imagebind_av_baseline.sh`
-  - ImageBind + ViT-B/16 baseline, no added OFM/ACAF/VCE modules
-- `bash scripts/15_fgclip_imagebind_av_baseline.sh`
-  - FG-CLIP + ImageBind baseline, no added OFM/ACAF/VCE modules
-
-The staged wrappers below are also A+V experiments and already print three
-metrics from the best fused step:
-
-- `bash scripts/11_finetune_scoremean_baseline.sh`
-- `bash scripts/12_finetune_concatfc_baseline.sh`
-- `bash scripts/13_finetune_ours_main.sh`
-
-## Table-4 Ablations
-
-Dedicated wrappers for the `A+V` ablations in Table 4:
-
-- `bash scripts/30_table4_baseline.sh`
-  - baseline: no OFM, no ACAF
-- `bash scripts/31_table4_w_ofm.sh`
-  - with OFM only
-- `bash scripts/32_table4_w_acaf.sh`
-  - with ACAF only
-
-Each wrapper prints the three metrics at the best fused step:
-
-- fusion (`v+a`)
-- video (`v`)
-- audio (`a`)

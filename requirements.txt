@@ -1,4 +1,5 @@
-# Core runtime dependencies for OFM_ACAF_VCE
+# Unpinned Python dependencies for BirdPro / ACF-Net.
+# Match torch and torchaudio to your CUDA environment.
 numpy
 torch
 torchaudio
@@ -10,8 +11,5 @@ matplotlib
 scikit-learn
 transformers
 
-# Local source dependencies are expected to be available as sibling repos
-# and are added to PYTHONPATH by project_common.sh:
-# - /public/home/cit_bohandeng/deeplearning/ImageBind-main
-# - /public/home/cit_bohandeng/deeplearning/FG-CLIP-main
-# - /public/home/cit_bohandeng/deeplearning/vit_code
+# External source trees and their own dependencies are separate.
+# See docs/reproduction.md for ImageBind, vit_code and FG-CLIP.

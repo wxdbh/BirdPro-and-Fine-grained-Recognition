@@ -1,33 +1,93 @@
-# BirdPro / ACF-Net
+# ![BirdPro / ACF-Net](docs/birdpro-banner.webp)
 
-[**Asymmetric Cross-Modal Fine-Grained Visual Categorization: ACF-Net and the BirdPro Benchmark**](https://arxiv.org/abs/2608.25520)
+<h3 align="center">
+  <a href="https://arxiv.org/abs/2608.25520">Asymmetric Cross-Modal Fine-Grained Visual Categorization:<br>ACF-Net and the BirdPro Benchmark</a>
+</h3>
 
-Bohan Deng, Shuo Ye, Zitong Yu · **PRCV 2026 accepted** · [Method diagram (Fig. 2)](https://arxiv.org/html/2608.25520v1#S3.F2)
+<p align="center">
+  Bohan Deng &nbsp;·&nbsp; Shuo Ye &nbsp;·&nbsp; Zitong Yu &nbsp; &nbsp; <strong>PRCV&nbsp;2026&nbsp;accepted</strong>
+</p>
 
-BirdPro pairs video and audio **by bird species**. A video of one bird can be paired
-with a recording of another bird of the same species, made at a different time.
-The task is to identify the species without assuming that a call lines up with a
-visible movement. ACF-Net uses optical flow to emphasize motion in the video,
-then weights the two classifiers' predictions according to their uncertainty.
+<p align="center">
+  <a href="https://arxiv.org/abs/2608.25520"><img src="docs/links/paper.svg" alt="Paper on arXiv, 2608.25520" width="132"></a>
+  <a href="docs/demo/birdpro-demo.mp4?raw=1"><img src="docs/links/demo.svg" alt="Watch the 27-second demo" width="132"></a>
+  <a href="docs/reproduction.md"><img src="docs/links/guide.svg" alt="Run guide" width="132"></a>
+  <a href="MODEL_WEIGHTS.md"><img src="docs/links/weights.svg" alt="Model weights" width="132"></a>
+</p>
+
+## One species, two observations
+
+A video of a barn swallow in flight can be paired with a call recorded from
+**another barn swallow at a different time**. BirdPro links the two by species.
+The task is to identify the species without assuming the call matches a visible movement.
+The benchmark covers **194 species**, **11,965 videos** and **1,919 audio recordings**.
+
+[![Watch the barn swallow demo. A 2024 video is paired with a 2026 call, then replayed alongside its motion map.](docs/demo/preview.webp)](docs/demo/birdpro-demo.mp4?raw=1)
+
+<p align="center">
+  <a href="docs/demo/birdpro-demo.mp4?raw=1"><strong>▶ Watch the demo with sound</strong></a>
+  &nbsp; 27 s · MP4 &nbsp; &nbsp;
+  <a href="docs/demo/README.md">Worked example &amp; media credits</a>
+</p>
+
+The demo uses independent field recordings outside BirdPro. It shows motion
+computed on the CPU and a fusion example with synthetic scores. No trained
+checkpoint was used.
+
+## How ACF-Net identifies a species
+
+![Optical flow guides the visual encoder. ACAF combines video and audio predictions according to their uncertainty.](docs/acf-net-flow.svg)
+
+**ACF-Net** uses optical flow to emphasize motion in the video (**OFGM**).
+When one classifier is less certain about the species, **ACAF** can give more
+weight to the other classifier's prediction. [See the full architecture in Figure 2.](https://arxiv.org/html/2608.25520v1#S3.F2)
+
+<details>
+<summary><strong>Find OFGM, ACAF and VCE in the code</strong></summary>
+
+The paper names OFGM and ACAF as the two main modules. The scripts keep some older names.
+
+| Term | Where to look |
+| --- | --- |
+| **OFGM** · Optical Flow-Guided Motion | Scripts use `OFM`. Follow `--use_flow_spatial_mask` to [`_build_flow_masks` and `_mask_frames_with_flow_guides`](src/train_imagebind_fgclip_fusion_baseline.py). Mask modes vary between scripts. |
+| **ACAF** · Asymmetric Cross-Modal Adaptive Fusion | [Script 13](scripts/13_finetune_ours_main.sh) uses `uncertainty_weighted` with entropy. [`compute_dynamic_fusion_logits`](src/train_imagebind_fgclip_fusion_baseline.py) weights the visual and audio logits. |
+| **VCE** · Visual Concept Embedding | This is an implementation name for the concept-query head. [`VisualConceptHead`](src/train_imagebind_fgclip_fusion_vce.py) uses learnable queries over tokens. Some runs enable audio queries with `--use_audio_vce`. |
+
+`--use_ogm_v2` controls gradient modulation and `--audio_proto_loss_weight`
+controls a training loss. Check the fusion strategy separately.
+
+</details>
 
 ## What can I run?
 
-**A fresh clone supports manifest inspection and path relocation with Python 3.**
-Training ACF-Net and reproducing the paper's evaluation require additional files.
+**With Python 3 alone**, you can inspect the five [manifest files](manifests/)
+and [relocate a copy](docs/reproduction.md#relocate-a-manifest) without the media.
 
-| Component | What is available | What is missing |
+**Training and evaluation** still require the recordings, videos, optical flow,
+external source trees and weights. The clean-audio teacher and final paper
+checkpoint have no verified public download.
+
+<details>
+<summary><strong>Check the availability of code, data and weights</strong></summary>
+
+| Component | Available | Still required |
 | --- | --- | --- |
-| Code | [Training and validation code](src/), [stage scripts](scripts/) and [Python dependencies](requirements.txt) | Matching external source trees, including the ViT implementation, and a pinned environment |
-| BirdPro data | The paper describes 11,965 videos and 1,919 recordings across 194 species | Media, precomputed optical flow and alignment metadata for training or validation |
-| Manifests | [Five CSVs](manifests/) covering the default and legacy splits, excluded classes, a mismatch split and its mapping | The media paths are machine-specific. [Relocate a copy](docs/reproduction.md#relocate-a-manifest) before use. |
+| Code | [Training and validation code](src/), [stage scripts](scripts/) and [Python dependencies](requirements.txt) | Compatible external source trees, including the ViT implementation, and the original environment versions |
+| BirdPro data | [Dataset description and counts](https://arxiv.org/html/2608.25520v1#S4.T1) | Media, precomputed optical flow and alignment metadata |
+| Manifests | [Five CSVs](manifests/) covering the default and legacy splits, excluded classes, a mismatch split and its mapping | Machine-specific media paths must be [relocated](docs/reproduction.md#relocate-a-manifest) before use |
 | Backbone weights | [Upstream ViT and ImageBind sources](MODEL_WEIGHTS.md#backbone-weights) | No bundled weights or verified identifiers for the exact files used in the paper |
-| Audio teacher | [Distillation code](src/train_imagebind_fgclip_fusion_distill.py) | The clean-audio teacher required by stage 2 |
-| Trained checkpoints | [Expected filenames and stage dependencies](MODEL_WEIGHTS.md#stage-checkpoints) | Visual and audio initializers for fusion, and the final paper checkpoint for evaluation |
+| Audio teacher | [Distillation code](src/train_imagebind_fgclip_fusion_distill.py) | Clean-audio classifier for stage 2 |
+| Trained checkpoints | [Expected filenames and stage dependencies](MODEL_WEIGHTS.md#stage-checkpoints) | Visual and audio initializers for fusion and the final paper checkpoint for evaluation |
+
+</details>
+
+[**Training guide**](docs/reproduction.md#training-entry-points) &nbsp;·&nbsp;
+[Validation and model selection](docs/reproduction.md#validation-and-model-selection) &nbsp;·&nbsp;
+[Checkpoint retention](MODEL_WEIGHTS.md#fusion-outputs-and-retention)
 
 ## Inspect the split without a GPU
 
-From the repository root, run this standard-library command. It reads the CSV
-without opening any video, audio or model file.
+From the repository root, run the following command. It reads only the CSV.
 
 ```bash
 python3 scripts/91_manifest_stats.py --manifest manifests/av_train_val_manifest_audio_3_2.csv
@@ -38,29 +98,16 @@ python3 scripts/91_manifest_stats.py --manifest manifests/av_train_val_manifest_
 | `train` | 10,054 | 1,531 | 1,061 | 1,531 | 6,022 |
 | `val` | 1,911 | 388 | 235 | 388 | 470 |
 
-The loader groups video segments and pairs each audio group with up to four
-same-class video groups during training. Validation uses all same-class group
-combinations. The counts agree with [Table 1](https://arxiv.org/html/2608.25520v1#S4.T1).
-The CSV calls the second split `val`, and the statistics script prints `Test(val)`
-as an alias. Matching totals alone cannot establish which files or checkpoint
-produced the paper's results.
+The loader pairs each audio group with up to four same-species video groups
+during training. Validation uses all same-species group combinations.
 
-## From the paper to the code
-
-| Paper or script term | Where to look |
-| --- | --- |
-| **OFGM** · Optical Flow-Guided Motion | Scripts use the older label `OFM`. Follow `--use_flow_spatial_mask` to [`_build_flow_masks` and `_mask_frames_with_flow_guides`](src/train_imagebind_fgclip_fusion_baseline.py). Mask modes vary between scripts. |
-| **ACAF** · Asymmetric Cross-Modal Adaptive Fusion | [Script 13](scripts/13_finetune_ours_main.sh) uses `uncertainty_weighted` with entropy. [`compute_dynamic_fusion_logits`](src/train_imagebind_fgclip_fusion_baseline.py) weights the visual and audio logits. |
-| **VCE** · Visual Concept Embedding | This is an implementation name for the concept-query head. [`VisualConceptHead`](src/train_imagebind_fgclip_fusion_vce.py) uses learnable queries over tokens. Some runs also enable audio queries with `--use_audio_vce`. |
-
-The paper names OFGM and ACAF as the two main modules. In the scripts,
-`--use_ogm_v2` controls gradient modulation and `--audio_proto_loss_weight`
-controls a training loss. Check the fusion strategy separately.
-
-**Before training**, read the [setup, entry points and evaluation guide](docs/reproduction.md).
-For example, [Section 4.2](https://arxiv.org/html/2608.25520v1#S4.SS2) specifies six
-sampled frames per video. The `10` and `13` wrappers default to four and use
-different checkpoint selection rules. Neither script is a verified paper recipe.
+> **Comparing with the paper**
+>
+> The counts agree with [Table 1](https://arxiv.org/html/2608.25520v1#S4.T1).
+> The script prints `Test(val)` as an alias for `val`. Matching totals alone
+> cannot confirm the paper's exact split. [Section 4.2](https://arxiv.org/html/2608.25520v1#S4.SS2)
+> specifies six frames per video. Scripts `10` and `13` default to four and use
+> different checkpoint selection rules.
 
 ## Citation
 

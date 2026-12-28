@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="250" viewBox="0 0 1080 250"
+     role="img" aria-labelledby="title desc">
+  <title id="title">ACF-Net at a glance</title>
+  <desc id="desc">Video uses optical flow and the visual encoder. A separate encoder handles the bird call. ACAF weights the two predictions by reliability to classify the species. Illustrative signals only.</desc>
+  <defs>
+    <linearGradient id="paper" x2="1" y2="1">
+      <stop stop-color="#e1f2ec"/>
+      <stop offset=".53" stop-color="#f6f7f1"/>
+      <stop offset="1" stop-color="#fff0d5"/>
+    </linearGradient>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#77c9c2"/>
+      <stop offset="1" stop-color="#ecf6df"/>
+    </linearGradient>
+    <path id="visual" d="M380 71H425C485 71 479 125 548 125"/>
+    <path id="audio" d="M380 179H425C485 179 479 125 548 125"/>
+    <path id="prediction" d="M758 125h87"/>
+    <style>
+      text { font-family: "Helvetica Neue", Arial, sans-serif; fill: #073c47 }
+      .major { font-size: 33px; font-weight: 700 }
+      .minor { font-size: 24px; fill: #345661 }
+      .trail { stroke-dasharray: 7 210; stroke-linecap: round }
+      @media (prefers-reduced-motion: no-preference) {
+        .trail { animation: advance 2.8s ease-in-out 2 }
+        .second { animation-delay: .35s }
+        .third { animation-delay: 1.55s }
+      }
+      @keyframes advance {
+        from { stroke-dashoffset: 0 }
+        to { stroke-dashoffset: -217 }
+      }
+    </style>
+  </defs>
+
+  <rect x="1" y="1" width="1078" height="248" rx="24" fill="url(#paper)" stroke="#9ebfba" stroke-width="2"/>
+
+  <!-- Independent examples of video and audio. -->
+  <g transform="translate(32 36)">
+    <rect x="12" y="-10" width="106" height="70" rx="10" fill="#b4ded5" stroke="#81b9b0"/>
+    <rect x="6" y="-5" width="106" height="70" rx="10" fill="#d3efe7" stroke="#81b9b0"/>
+    <rect width="106" height="70" rx="10" fill="url(#sky)" stroke="#509d97" stroke-width="2"/>
+    <circle cx="39" cy="34" r="23" fill="#ffbe63"/>
+    <path d="M11 33l9-3c5-8 13-7 21-5C56 16 68 8 88 6L58 27l-6 5 19 8 28-3-23 8 16 14-24-13-22-5-23 18 9-21-9-4z" fill="#083d47"/>
+    <path d="M27 33q15 6 34 8l-22-7z" fill="#ffefe0"/>
+    <path d="M52 25l26-15-18 13zM30 51l12-12-7 2z" fill="#168985"/>
+    <circle cx="27" cy="29" r="1.5" fill="#fff9e8"/>
+  </g>
+  <g transform="translate(32 144)">
+    <rect width="106" height="70" rx="11" fill="#073c47"/>
+    <path d="M10 35h86" stroke="#f4a84a" stroke-width="1.6"/>
+    <path d="M12 32v6m6-10v14m6-23v32m6-40v48m6-35v22m6-15v8m6-7v6m6-10v14m6-22v30m6-38v46m6-31v16m6-13v10m6-14v18m6-12v6m5-5v4"
+          stroke="#ffbf68" stroke-width="3.5" stroke-linecap="round"/>
+  </g>
+  <text x="172" y="65" class="major">Video</text>
+  <text x="172" y="98" class="minor">OFGM + encoder</text>
+  <text x="172" y="173" class="major">Bird call</text>
+  <text x="172" y="206" class="minor">Audio encoder</text>
+
+  <!-- The static lines remain visible with animation disabled. -->
+  <g fill="none" stroke-width="4">
+    <use href="#visual" stroke="#389991"/>
+    <use href="#audio" stroke="#de913b"/>
+    <use href="#prediction" stroke="#175460"/>
+    <use href="#visual" stroke="#06454a" stroke-width="8" class="trail"/>
+    <use href="#audio" stroke="#a95315" stroke-width="8" class="trail second"/>
+    <use href="#prediction" stroke="#169b85" stroke-width="8" class="trail third"/>
+    <path d="M833 114l13 11-13 11" stroke="#175460" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g transform="translate(653 125)">
+    <rect x="-111" y="-65" width="222" height="130" rx="24" fill="#073c47"/>
+    <path d="M-36-41h44" stroke="#76d4be" stroke-width="7" stroke-linecap="round"/>
+    <path d="M20-41h16" stroke="#ffbd64" stroke-width="7" stroke-linecap="round"/>
+    <text text-anchor="middle" y="4" font-size="39" font-weight="700" style="fill:#fff7e3">ACAF</text>
+    <text text-anchor="middle" y="40" font-size="24" style="fill:#c8e8e0">Weighted fusion</text>
+  </g>
+
+  <g transform="translate(900 69)" stroke-linecap="round" stroke-width="10">
+    <path d="M0 0h89" stroke="#157e75"/>
+    <path d="M0 21h42M0 42h22" stroke="#92bbb2"/>
+    <path d="M103-3l6 6 12-13" stroke="#157e75" fill="none" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+  <text x="952" y="157" class="major" text-anchor="middle">Species</text>
+  <text x="952" y="190" class="minor" text-anchor="middle">prediction</text>
+</svg>

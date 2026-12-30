@@ -2,10 +2,52 @@
 
 [BirdPro / ACF-Net](README.md) · [Environment and data layout](docs/reproduction.md#configure-local-paths)
 
-This repository contains **no model checkpoints**. The [GitHub Releases page](https://github.com/wxdbh/BirdPro-and-Fine-grained-Recognition/releases)
-has no BirdPro weight bundle. The paths below describe inputs and outputs of
-the scripts. Only the backbone links point to public files hosted by their
-original providers.
+This repository contains **no model checkpoints**. The five archived files
+below have no verified public download. Only the backbone links point to
+public files hosted by their original providers.
+
+## Archived checkpoints
+
+For readers who already have the files, these paths are relative to
+`02_Checkpoints/`. The mapping comes from filenames and script arguments.
+It does not establish that every tensor loads or that a particular run
+produced the paper's scores.
+
+| Archived file | Role in this checkout |
+| --- | --- |
+| `Stage1_Visual/Stage1_Visual_OFM_VCE_Frame_checkpoint.pth` | Visual initializer named by [01b](scripts/01b_pretrain_visual_ofm_vce_frame.sh). Default variant for [13](scripts/13_finetune_ours_main.sh). |
+| `Stage1_Visual/Stage1_Visual_OFM_VCE_SoftGate_checkpoint.pth` | Alternative from [01c](scripts/01c_pretrain_visual_ofm_vce_softgate.sh). Select `softgate` only for that variant. |
+| `Stage2_Audio/Stage2_Audio_Teacher_Distill_checkpoint.pth` | Audio **student** produced by [02](scripts/02_pretrain_audio_teacher_distill.sh). To train it again you need the [separate teacher](#audio-teacher). |
+| `Stage3_Fusion/Stage3_Ours_Main_Frame_checkpoint.pth` | Matches the default output name of 13. [93](scripts/93_run_visualize_paper_figures.sh) accepts `CHECKPOINT_PATH` for visualization. |
+| `Stage3_Fusion/Stage3_ConcatFC_Baseline_Frame_checkpoint.pth` | Matches the comparison name in [12](scripts/12_finetune_concatfc_baseline.sh). **Keep it outside the output directory.** Script 12 disables saving and deletes the target on exit, even with `KEEP_CKPT=1`. |
+
+The archive lacks the [01](scripts/01_pretrain_visual_ofm_vce.sh) initializer
+that script 10 expects by default, the [01a](scripts/01a_pretrain_visual_vce_noflow.sh)
+NoFlow variant, both standalone backbones and the clean-audio teacher.
+Neither fusion file is an initializer for stages 1 or 2.
+
+### Use existing initializers
+
+For script 13, place working copies of Frame and the audio student at the
+[01b and 02 paths](#stage-checkpoints) to keep the default `frame` tag.
+Alternatively, point the wrappers at existing files outside the checkout.
+The following example sets paths only. Check each file before launching a job.
+
+```bash
+CKPT_ROOT=/path/to/02_Checkpoints
+export VISUAL_PRETRAIN_CKPT="$CKPT_ROOT/Stage1_Visual/Stage1_Visual_OFM_VCE_Frame_checkpoint.pth"
+export AUDIO_PRETRAIN_CKPT="$CKPT_ROOT/Stage2_Audio/Stage2_Audio_Teacher_Distill_checkpoint.pth"
+# Only script 93 uses this path for visualization.
+export CHECKPOINT_PATH="$CKPT_ROOT/Stage3_Fusion/Stage3_Ours_Main_Frame_checkpoint.pth"
+```
+
+An explicit visual path takes precedence over `VISUAL_STAGE1_VARIANT` and
+changes the output tag to `custom` in 13 and 93. Script 93 resolves both
+initializers first, even with `CHECKPOINT_PATH` set. It does not reproduce
+the evaluation table. The [VCE trainer](src/train_imagebind_fgclip_fusion_vce.py)
+loads matching parameter names and shapes for each branch. Check the load
+counts, skipped tensors and class order before comparing results. Only load
+checkpoints from a trusted source.
 
 ## Backbone weights
 

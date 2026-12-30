@@ -2,10 +2,51 @@
 
 [Repository overview](../README.md) · [Weight inventory](../MODEL_WEIGHTS.md)
 
-Start in the repository root. The [manifest check](../README.md#inspect-the-split-without-a-gpu)
-and path-copy utility use only the Python 3 standard library. The training
+Start in the repository root. The [manifest check](../README.md#inspect-the-split-without-a-gpu),
+ZIP check and path-copy utility use only the Python 3 standard library. The training
 commands below document the scripts and their prerequisites. They have not
 been validated end to end against the paper.
+
+## Check BirdPro.zip
+
+The dataset has no verified public download. If you already have the archive,
+check its directory against the default CSV before extracting anything.
+
+```bash
+python3 scripts/check_birdpro_archive.py /path/to/01_Dataset/BirdPro.zip
+```
+
+The [checker](../scripts/check_birdpro_archive.py) requires a single nonempty
+entry for each referenced media path and each video's `stream/` flow array and
+JSON. It uses the physical class folder even when an audio label was changed.
+It ignores extra files and exits with an error on missing, empty or duplicate
+entries. It does not read the media, validate checksums or run a model.
+
+The archive checked here is 64,693,487,449 bytes. These are counts of matching
+paths, before any grouping, pairing or decoding. Select another media CSV
+with `--manifest`. See [the list of manifests](#relocate-a-manifest).
+
+| CSV | Videos | Audio files | Flow arrays | JSON files |
+| --- | ---: | ---: | ---: | ---: |
+| Default and seed-42 mismatch (each) | 11,965 | 1,919 | 11,965 | 11,965 |
+| Legacy | 12,347 | 1,932 | 12,347 | 12,347 |
+
+**Keep the tracked split.** The archive contains 382 more videos and 13 more
+recordings than the default CSV. Scanning all folders can change the sample
+set. Extract a trusted copy outside the checkout into a fresh directory
+(about 85 GB of uncompressed files). Set `BIRDPRO_DATA_ROOT` to the directory
+that directly contains `videos/`, `audio/` and `stream/`. The ZIP stores these
+at its root. The staged wrappers read MP4s for `image` rows and do not need
+the extra `images/` tree.
+
+**Use the configured flow tree.** In this archive the default videos have
+`[T, 2, 56, 56]` arrays in `stream/flow_npy/`. Their `stream/flow_meta/` JSON
+files have no populated sampling indices. The [loader](../src/train_imagebind_fgclip_fusion_baseline.py)
+uses sampled video indices clamped to the available flow range when the
+array has more entries than the number of sampled frames. Otherwise it
+uses the array directly. The separate `stream_4/flow_npy_sampled/`
+tree contains pre-sampled guides. The [shared configuration](../project_common.sh)
+does not select that tree when you set `BIRDPRO_DATA_ROOT`.
 
 ## Environment
 
@@ -57,7 +98,7 @@ $BIRDPRO_DATA_ROOT/
 
 - The script adds `vit_code` to `PYTHONPATH` when the code root is set. The Python entry points still prepend a historical ViT path. If it exists, check which `models.modeling_ib` is imported. The matching local implementation and source revisions are missing from this repository.
 - The [loader](../src/train_imagebind_fgclip_fusion_baseline.py) expects flow arrays shaped `[T, 2, H, W]` and can use `sampled_flow_indices` or `sampled_frame_indices` from JSON for alignment. Both configured directories must exist for the flow-enabled examples below. A missing guide can cause a batch to be skipped. The [paper](https://arxiv.org/html/2608.25520v1#S4.SS2) describes StreamFlow, but this tree has no complete flow extraction pipeline.
-- Supply the [backbones and teacher](../MODEL_WEIGHTS.md) separately. Even the visual and audio pretraining scripts below build both encoders, read paired data and request flow.
+- Supply the [backbones](../MODEL_WEIGHTS.md#backbone-weights) separately. The paired pretraining scripts below build both encoders and request flow. Training stage 2 also needs the [clean-audio teacher](../MODEL_WEIGHTS.md#audio-teacher). With compatible [Frame and audio student initializers](../MODEL_WEIGHTS.md#archived-checkpoints) you can skip 01b and 02 for script 13.
 
 ## Relocate a manifest
 

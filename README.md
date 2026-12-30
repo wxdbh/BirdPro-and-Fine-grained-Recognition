@@ -63,9 +63,12 @@ controls a training loss. Check the fusion strategy separately.
 **With Python 3 alone**, you can inspect the five [manifest files](manifests/)
 and [relocate a copy](docs/reproduction.md#relocate-a-manifest) without the media.
 
-**Training and evaluation** still require the recordings, videos, optical flow,
-external source trees and weights. The clean-audio teacher and final paper
-checkpoint have no verified public download.
+**Data and trained weights are not publicly distributed here.** If you already
+have `BirdPro.zip`, [check it against the tracked split](docs/reproduction.md#check-birdprozip)
+before extracting it. The [five archived checkpoints](MODEL_WEIGHTS.md#archived-checkpoints)
+include two visual initializers, one audio student and two fusion models.
+The clean-audio teacher is missing and no checkpoint has been verified against
+the published scores.
 
 <details>
 <summary><strong>Check the availability of code, data and weights</strong></summary>
@@ -73,11 +76,11 @@ checkpoint have no verified public download.
 | Component | Available | Still required |
 | --- | --- | --- |
 | Code | [Training and validation code](src/), [stage scripts](scripts/) and [Python dependencies](requirements.txt) | Compatible external source trees, including the ViT implementation, and the original environment versions |
-| BirdPro data | [Dataset description and counts](https://arxiv.org/html/2608.25520v1#S4.T1) | Media, precomputed optical flow and alignment metadata |
+| BirdPro data | [Paper counts](https://arxiv.org/html/2608.25520v1#S4.T1) and a [ZIP path checker](scripts/check_birdpro_archive.py) | Access to the media, precomputed flow and metadata |
 | Manifests | [Five CSVs](manifests/) covering the default and legacy splits, excluded classes, a mismatch split and its mapping | Machine-specific media paths must be [relocated](docs/reproduction.md#relocate-a-manifest) before use |
 | Backbone weights | [Upstream ViT and ImageBind sources](MODEL_WEIGHTS.md#backbone-weights) | No bundled weights or verified identifiers for the exact files used in the paper |
 | Audio teacher | [Distillation code](src/train_imagebind_fgclip_fusion_distill.py) | Clean-audio classifier for stage 2 |
-| Trained checkpoints | [Expected filenames and stage dependencies](MODEL_WEIGHTS.md#stage-checkpoints) | Visual and audio initializers for fusion and the final paper checkpoint for evaluation |
+| Trained checkpoints | [Filename and stage mapping](MODEL_WEIGHTS.md#archived-checkpoints) | Access to the weights and confirmation of the paper checkpoint |
 
 </details>
 

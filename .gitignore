@@ -11,6 +11,9 @@ job_STDIN_*
 .portal_*/
 
 # Large model/data artifacts
+BirdPro.zip
+01_Dataset/
+MODEL_WEIGHTS_MANIFEST.tsv
 weights/
 model_weights/
 model_weights_for_upload/
